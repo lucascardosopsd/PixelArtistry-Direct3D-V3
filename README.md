@@ -12,11 +12,11 @@ This pack is the installer and the workflows from my video. Everything here was 
 
 ## Which workflow?
 
-All of them share one canvas: image > TRELLIS.2 > cleanup switch (WTiVo or remesh twice) > Direct3D-V3 > 3D previews > UltraTex texture stage. Do not want a texture? Select groups 7 to 9 and bypass them.
+All of them share one canvas: image > TRELLIS.2 > cleanup switch (WTiVo or remesh twice) > Direct3D-V3 > 3D previews > UltraTex texture stage. Workflow 01 can make the coarse mesh with **VecShape** instead of TRELLIS.2 (one switch, see below). Do not want a texture? Select groups 7 to 9 and bypass them.
 
 | Workflow | What is different |
 |---|---|
-| **PixelArtistry_Direct3D_01_Default** | The standard pipeline: WTiVo cleanup, Direct3D-V3 cascade with 16 steps, UltraTex texture. **Start here.** |
+| **PixelArtistry_Direct3D_01_Default** | The standard pipeline. **Start here.** Coarse mesh from **VecShape** (default) or TRELLIS.2, switched with one boolean in group 0. Direct3D-V3 (cascade, 16 steps) reads the **grey clay image** you upload as a second image (make it with workflow 07, or upload your colour image there too). UltraTex texture. |
 | **PixelArtistry_Direct3D_02_Max_Detail** | Most detail: you upload your colour image **and a grey clay version of it** (make it with workflow 07). Direct3D-V3 reads the clay image, TRELLIS.2 and UltraTex the colour image. Raw coarse mesh, single stage, 16 steps, `fdg` guidance at 9. |
 | **PixelArtistry_Direct3D_03_Multiview** | Adds back, left and right images for Direct3D-V3. |
 | **PixelArtistry_Direct3D_04_Low_Poly** | Decimates to 20,000 triangles before texturing: a game-ready character. |
@@ -24,11 +24,21 @@ All of them share one canvas: image > TRELLIS.2 > cleanup switch (WTiVo or remes
 | **PixelArtistry_Direct3D_06_Your_Mesh** | Refine a mesh that is already on disk. Direct3D-V3 only. |
 | **PixelArtistry_Direct3D_07_Clay_Image** | Helper: turns your image into a grey clay render with Qwen Image 2.1 (about 4.5 minutes, 15 GB VRAM on my card). Upload the result in workflow 02. Needs the Qwen Image 2.1 models. |
 
-> **State:** workflows 1 to 5 were assembled by script on 27 November and load in ComfyUI without missing nodes or errors. **Workflow 05 has run end to end** (see "How much VRAM"). Workflows 01 to 04 share its canvas and texture stage but **have not been run yet** in this form.
+> **State:** workflows 1 to 5 were assembled by script and load in ComfyUI without missing nodes or errors. **Workflow 05 has run end to end** (see "How much VRAM"), and **workflow 01 with VecShape** (29 November, 566 s on the dwarf). Workflows 02 to 04 share the canvas and texture stage but **have not been run yet** in this form.
+
+### VecShape or TRELLIS.2 (workflow 01)
+
+[VecShape](https://github.com/DreamTechAI/VecShape) (DreamTechAI, the Direct3D-V3 authors) makes the coarse mesh from your image. Workflow 01 uses **MostAadTech's VecShape nodes** ([Mstafa-awad/VecShape-ComfyUI-nodes](https://github.com/Mstafa-awad/VecShape-ComfyUI-nodes), all MIT) with an INT8 model. Measured on four characters (dwarf, paladin, minotaur, mech):
+
+- **VecShape:** one watertight mesh in about 90 s, 4.8 GB VRAM peak (the same mesh under an 8 GB software limit). Direct3D-V3 runs faster on it and the result is far cleaner (for example 19,625 instead of 141,271 open edges on the mech).
+- **TRELLIS.2:** keeps more fine surface detail: fur, hard-surface panel lines, faces.
+- Both follow the outline of the image equally well.
+
+With VecShape selected, the TRELLIS.2 part does not run at all. **Not installed by this installer yet:** install the VecShape nodes yourself and make the INT8 model folder `ComfyUI\models\VecShape_int8` with the pack's `tools/quantize_vecshape.py` from [wushuang98/VecShape](https://huggingface.co/wushuang98/VecShape) (17 GB download, 4.7 GB after conversion). Without them, set the switch in group 0 to `false` (TRELLIS.2).
 
 The texture stage uses **MostAadTech's UltraTex Modular nodes** with GGUF models (FLUX.2 klein base 9B Q4_0, Qwen3-8B Q6_K): 10 views at 1024 with 25 steps, baked at 2048, albedo only. On bigger cards, raise `view_resolution` to 2048 and `texture_size` to 4096.
 
-Workflows 1 to 5 need Direct3D-V3, UltraTex Modular, ComfyUI-GGUF and WTiVo (all installed by this installer) plus **one node from [kijai/ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes)**, which this installer does not install because its requirements touch a package many other nodes share (OpenCV). Install it with ComfyUI Manager if ComfyUI reports it missing.
+Workflows 1 to 5 need Direct3D-V3, UltraTex Modular, ComfyUI-GGUF and WTiVo (all installed by this installer), workflow 01 also the VecShape nodes (see above), plus **one node from [kijai/ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes)**, which this installer does not install because its requirements touch a package many other nodes share (OpenCV). Install it with ComfyUI Manager if ComfyUI reports it missing.
 
 The image-to-3D part uses **ComfyUI's own TRELLIS.2 nodes** and their models.
 
@@ -130,10 +140,12 @@ Tested on the PC named above:
 - All seven workflow files load in ComfyUI without missing nodes or errors.
 - `PixelArtistry_Direct3D_07_Clay_Image` end to end from a fresh ComfyUI start.
 - `PixelArtistry_Direct3D_05_Low_VRAM` end to end from a fresh ComfyUI start under an 8 GB software limit, twice (4 and 25 texture steps).
+- `PixelArtistry_Direct3D_01_Default` end to end with VecShape on the dwarf (566 s); the VRAM of that run was not recorded.
+- VecShape INT8 versus TRELLIS.2 as the coarse mesh for the max-detail recipe, on four characters.
 
 Not tested:
 
-- **Workflows 01 to 04 and 06 as a run in their current form.** Only 05 has run end to end.
+- **Workflows 02 to 04 and 06 as a run in their current form**, and workflow 01 with TRELLIS.2 selected.
 - **The model downloads of this installer** (my PC already had every model).
 - Any other GPU; real 6, 8 or 12 GB cards; a PC with 32 GB RAM or less; Windows 10; a first-time Hugging Face login.
 - WTiVo on a card older than the RTX 50 series.
@@ -144,6 +156,7 @@ Not tested:
 
 - **This repository** (installer, my workflows, images): MIT, see `LICENSE`.
 - **Direct3D-V3** code and weights (DreamTechAI) and the INT8 weights and nodes (Mstafa-awad): MIT.
+- **VecShape** weights (DreamTechAI) and MostAadTech's VecShape nodes: MIT. (The upstream VecShape code has two parts under the Tencent FlashVDM licence, which excludes the EU, UK and South Korea; MostAadTech's nodes replace them with their own code.)
 - **DINOv3 ViT-H+** (Meta): DINOv3 License, gated. Not included; you download it with your own account.
 - **UltraTex** (Yibo Zhang et al.): see the UltraTex project for its weights. **UltraTex Modular nodes** (Mstafa-awad): GPL-3.0.
 - **ComfyUI-GGUF** (city96): Apache-2.0.
@@ -162,4 +175,4 @@ No model weights are in this repository. Every file is downloaded from its origi
 
 ## Credits
 
-Direct3D-V3 by [DreamTechAI](https://github.com/DreamTechAI/Direct3D-V3). ComfyUI nodes for Direct3D-V3, acceleration, INT8 weights, multiview, UltraTex Modular and WTiVo by [MostAadTech](https://github.com/Mstafa-awad). UltraTex by Yibo Zhang et al. ComfyUI-GGUF by city96. TRELLIS.2 by Microsoft.
+Direct3D-V3 by [DreamTechAI](https://github.com/DreamTechAI/Direct3D-V3). VecShape by DreamTechAI. ComfyUI nodes for Direct3D-V3 and VecShape, acceleration, INT8 weights, multiview, UltraTex Modular and WTiVo by [MostAadTech](https://github.com/Mstafa-awad). UltraTex by Yibo Zhang et al. ComfyUI-GGUF by city96. TRELLIS.2 by Microsoft.
