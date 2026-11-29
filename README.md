@@ -12,13 +12,13 @@ This pack is the installer and the workflows from my video. Everything here was 
 
 ## Which workflow?
 
-All of them share one canvas: image > TRELLIS.2 > cleanup switch (WTiVo or remesh twice) > Direct3D-V3 > 3D previews > UltraTex texture stage. Workflows 01 and 03 can make the coarse mesh with **VecShape** instead of TRELLIS.2 (one switch, see below). Do not want a texture? Select groups 7 to 9 and bypass them.
+All of them share one canvas: image > TRELLIS.2 > cleanup switch (WTiVo or remesh twice) > Direct3D-V3 > 3D previews > UltraTex texture stage. Workflows 01 to 05 can make the coarse mesh with **VecShape** instead of TRELLIS.2 (one switch in group 0, default VecShape, see below). Do not want a texture? Select groups 7 to 9 and bypass them.
 
 | Workflow | What is different |
 |---|---|
 | **PixelArtistry_Direct3D_01_Default** | The standard pipeline. **Start here.** Coarse mesh from **VecShape** (default) or TRELLIS.2, switched with one boolean in group 0. Direct3D-V3 (cascade, 16 steps) reads the **grey clay image** you upload as a second image (make it with workflow 07, or upload your colour image there too). UltraTex texture. |
 | **PixelArtistry_Direct3D_02_Max_Detail** | Most detail: you upload your colour image **and a grey clay version of it** (make it with workflow 07). Direct3D-V3 reads the clay image, TRELLIS.2 and UltraTex the colour image. Raw coarse mesh, single stage, 16 steps, `fdg` guidance at 9. |
-| **PixelArtistry_Direct3D_03_Multiview** | Adds back, left and right images for Direct3D-V3. Same VecShape / TRELLIS.2 switch as 01 (group 0, default VecShape). |
+| **PixelArtistry_Direct3D_03_Multiview** | Adds back, left and right images for Direct3D-V3. |
 | **PixelArtistry_Direct3D_04_Low_Poly** | Decimates to 20,000 triangles before texturing: a game-ready character. |
 | **PixelArtistry_Direct3D_05_Low_VRAM** | `max_tokens` at 75,000; the note lists the value per card size. |
 | **PixelArtistry_Direct3D_06_Your_Mesh** | Refine a mesh that is already on disk. Direct3D-V3 only. |
@@ -26,7 +26,7 @@ All of them share one canvas: image > TRELLIS.2 > cleanup switch (WTiVo or remes
 
 > **State:** workflows 1 to 5 were assembled by script and load in ComfyUI without missing nodes or errors. **Workflow 05 has run end to end** (see "How much VRAM"), and **workflow 01 with VecShape** (29 November, 566 s on the dwarf). Workflows 02 to 04 share the canvas and texture stage but **have not been run yet** in this form.
 
-### VecShape or TRELLIS.2 (workflows 01 and 03)
+### VecShape or TRELLIS.2 (workflows 01 to 05)
 
 [VecShape](https://github.com/DreamTechAI/VecShape) (DreamTechAI, the Direct3D-V3 authors) makes the coarse mesh from your image. Workflow 01 uses **MostAadTech's VecShape nodes** ([Mstafa-awad/VecShape-ComfyUI-nodes](https://github.com/Mstafa-awad/VecShape-ComfyUI-nodes), all MIT) with an INT8 model. Measured on four characters (dwarf, paladin, minotaur, mech):
 
@@ -145,7 +145,7 @@ Tested on the PC named above:
 
 Not tested:
 
-- **Workflows 02 to 04 and 06 as a run in their current form** (03 with the new VecShape switch included), and workflow 01 with TRELLIS.2 selected.
+- **Workflows 02 to 04 and 06 as a run in their current form** (each with the new VecShape switch), workflow 05 with VecShape selected, and workflow 01 with TRELLIS.2 selected.
 - **The model downloads of this installer** (my PC already had every model).
 - Any other GPU; real 6, 8 or 12 GB cards; a PC with 32 GB RAM or less; Windows 10; a first-time Hugging Face login.
 - WTiVo on a card older than the RTX 50 series.
