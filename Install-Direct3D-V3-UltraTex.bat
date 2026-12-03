@@ -12,25 +12,31 @@ rem    1. Direct3D-V3 nodes  Mstafa-awad/Direct3D-V3_Comfyui_Nodes (cu128 INT8 v
 rem                          pinned to the tested commit and checked by SHA-256
 rem    2. UltraTex nodes     Mstafa-awad/UltraTex-ComfyUI-nodes ("UltraTex Modular", GPL-3.0), pinned commit,
 rem                          and city96/ComfyUI-GGUF (Apache-2.0) for its GGUF model loaders
-rem    3. WTiVo nodes        Mstafa-awad/WTiVo-WatertightVoxel-ComfyuiNode (GPL-3.0-or-later), pinned commit
+rem    3. WTiVo nodes        Mstafa-awad/WTiVo-WatertightVoxel-ComfyuiNode (GPL-3.0-or-later), pinned commit,
+rem                          and VecShape nodes Mstafa-awad/VecShape-ComfyUI-nodes (MIT), pinned commit
 rem    4. Models             Direct3D-V3 INT8 stages (MostAadTech/Direct3D-V3-INT8, MIT),
 rem                          DINOv3 ViT-H+ (Meta, DINOv3 License, GATED),
 rem                          UltraTex LoRA + decoder (Yibo-Zhang/UltraTex on ModelScope),
 rem                          FLUX.2 VAE (Comfy-Org/flux2-klein-9B),
 rem                          FLUX.2 klein base 9B Q4_0 GGUF (unsloth; FLUX Non-Commercial License),
-rem                          Qwen3-8B Q6_K GGUF text encoder (unsloth, Apache-2.0)
+rem                          Qwen3-8B Q6_K GGUF text encoder (unsloth, Apache-2.0),
+rem                          VecShape (wushuang98/VecShape, MIT), downloaded once (17.4 GB) and
+rem                          converted to the 4.7 GB INT8 folder models\VecShape_int8 with the
+rem                          nodes' own tools\quantize_vecshape.py; the 17.4 GB are deleted afterwards
 rem
 rem  Direct3D-V3 runs in a PRIVATE Python environment inside its node folder
 rem  (.runtime). UltraTex and WTiVo run in ComfyUI's Python; for them this
 rem  installer adds only packages that are missing (trimesh, moderngl, glcontext,
 rem  scipy, einops, psutil, threadpoolctl, gguf) and never changes a version that
-rem  is already installed. It never installs or changes Triton; it only tells you
+rem  is already installed. VecShape needs transformers, huggingface_hub and
+rem  scikit-image, which ComfyUI usually has already. It never installs or changes Triton; it only tells you
 rem  if Triton is missing. It saves the package list before and after and shows
 rem  what was added.
 rem
 rem  Needs: NVIDIA RTX card, 64-bit Python 3.12 installed on the PC (python.org,
 rem  with the "py" launcher), ComfyUI with Python 3.12 and PyTorch 2.8 + CUDA 12.8,
-rem  about 30 GB free disk space for everything, internet.
+rem  about 30 GB free disk space for everything, plus about 23 GB while the VecShape
+rem  model is converted, internet.
 rem
 rem  Run it from one of these places:
 rem    - ComfyUI-Easy-Install\Add-Ons\<any folder>\
@@ -46,7 +52,7 @@ rem              (without options, the installer asks the same thing at the star
 rem
 rem  TESTED ON: Windows 11, RTX 5080 16 GB, 48 GB RAM, embedded Python 3.12.10,
 rem  PyTorch 2.8.0+cu128, ComfyUI 0.45.4. See README.md for what exactly was tested.
-rem  NOT TESTED: the model downloads of this version, other GPUs, a PC without
+rem  NOT TESTED: the model downloads of this version, the VecShape step, other GPUs, a PC without
 rem  Python 3.12, a first-time Hugging Face login, Windows 10, WTiVo on cards
 rem  older than the RTX 50 series (see the note the installer prints).
 rem ==========================================================================
@@ -76,6 +82,12 @@ set "GG_URL=https://github.com/city96/ComfyUI-GGUF/archive/%GG_COMMIT%.zip"
 set "WT_NAME=WTiVo-WatertightVoxel-ComfyuiNode"
 set "WT_COMMIT=fb9e9ea6a7deec965d3a4bf43ba7a4a9ff3856f3"
 set "WT_URL=https://github.com/Mstafa-awad/WTiVo-WatertightVoxel-ComfyuiNode/archive/%WT_COMMIT%.zip"
+set "VS_NAME=VecShape-ComfyUI-nodes"
+set "VS_COMMIT=3afe2c5b9dfb72bb77a5b35ee727d23457c8b9a8"
+set "VS_URL=https://github.com/Mstafa-awad/VecShape-ComfyUI-nodes/archive/%VS_COMMIT%.zip"
+set "VS_HF=https://huggingface.co/wushuang98/VecShape/resolve/91ce3b055dd3564e5db9f519e5a63195ce640050"
+set "VS_DIT_SHA=771b2267d7612ab94a4ef5add30ba6108c649334312f2f563e5735a000bcc7f6"
+set "VS_VAE_SHA=4d80fd3c9aeaa65641b2de51aaea55e986a85ed584a43d9f03527cb649df17dd"
 set "KLEIN_PAGE=https://huggingface.co/black-forest-labs/FLUX.2-klein-base-9B"
 set "KLEIN_FILE=flux-2-klein-base-9b-Q4_0.gguf"
 set "KLEIN_URL=https://huggingface.co/unsloth/FLUX.2-klein-base-9B-GGUF/resolve/62ede6c5d20015b63112603ae59b556ca75f5bc9/flux-2-klein-base-9b-Q4_0.gguf"
@@ -118,6 +130,7 @@ set "SNAP_AFTER=%ROOT%\direct3d-v3_pip_after.txt"
 set "UT_DIR=%CN%\%UT_NAME%"
 set "GG_DIR=%CN%\%GG_NAME%"
 set "WT_DIR=%CN%\%WT_NAME%"
+set "VS_DIR=%CN%\%VS_NAME%"
 set "CMODELS=%COMFY%\models"
 set "UNZ=%COMFY%\_pixelartistry_install_tmp"
 set "T=%TEMP%\d3dv3_install"
@@ -331,14 +344,16 @@ if errorlevel 1 goto :fail
 call :get_pack "%GG_NAME%" "%GG_DIR%" "%GG_URL%" "%GG_NAME%-%GG_COMMIT%" "nodes.py"
 if errorlevel 1 goto :fail
 echo.
-echo  [6/9] WTiVo node pack ^(commit %WT_COMMIT:~0,7%^)...
+echo  [6/9] WTiVo node pack ^(commit %WT_COMMIT:~0,7%^) and VecShape node pack ^(commit %VS_COMMIT:~0,7%^)...
 call :get_pack "%WT_NAME%" "%WT_DIR%" "%WT_URL%" "%WT_NAME%-%WT_COMMIT%" "comfy_node.py"
+if errorlevel 1 goto :fail
+call :get_pack "%VS_NAME%" "%VS_DIR%" "%VS_URL%" "%VS_NAME%-%VS_COMMIT%" "nodes.py"
 if errorlevel 1 goto :fail
 echo        NOTE - WTiVo ships binaries for RTX 50-series cards. On an RTX 20, 30 or 40 card, extract
 echo               the "ForNonBlackwellgpu" archive inside its "build" folder ^(see its README^).
 
 echo.
-echo  [7/9] Python packages for UltraTex and WTiVo ^(only what is missing^)...
+echo  [7/9] Python packages for UltraTex, WTiVo and VecShape ^(only what is missing^)...
 "%PY%" -I -c "import sys,torch;v=sys.version_info[:2];print('       ComfyUI Python %%d.%%d, PyTorch %%s'%%(v[0],v[1],torch.__version__));sys.exit(0 if v==(3,12) else 3)"
 if errorlevel 3 echo        WARNING - WTiVo's binaries are built for Python 3.12. They will not load in this ComfyUI.
 "%PY%" -I -c "import importlib.util as u,sys;sys.exit(0 if u.find_spec('triton') else 4)"
@@ -347,7 +362,7 @@ if errorlevel 4 (
     echo                  This installer does not install Triton, because its version must match your PyTorch.
     echo                  See the README of the UltraTex pack for the Windows pairing.
 )
-"%PY%" -I -c "import importlib.util as u;print(' '.join(p for p in ('trimesh','moderngl','glcontext','scipy','einops','psutil','threadpoolctl','gguf') if u.find_spec(p) is None))" > "%T%\missing.txt" 2>nul
+"%PY%" -I -c "import importlib.util as u;n={'skimage':'scikit-image'};print(' '.join(n.get(p,p) for p in ('trimesh','moderngl','glcontext','scipy','einops','psutil','threadpoolctl','gguf','transformers','huggingface_hub','skimage') if u.find_spec(p) is None))" > "%T%\missing.txt" 2>nul
 set "MISSING="
 set /p MISSING=<"%T%\missing.txt"
 if not defined MISSING (
@@ -413,6 +428,8 @@ if errorlevel 2 (
 call :get_file "%CMODELS%\diffusion_models" "%KLEIN_FILE%" "%KLEIN_URL%" "%KLEIN_SHA%"
 if errorlevel 1 goto :fail
 :ut_models_done
+call :vecshape_model
+if errorlevel 1 goto :fail
 
 rem ---------------------------------------------------------------- 7. verify
 echo.
@@ -422,7 +439,8 @@ if errorlevel 1 (
     echo  [ERROR] The worker environment does not start. Delete "%NODE_DIR%\.runtime" and run this again.
     goto :fail
 )
-"%PY%" -I -c "import importlib.util as u;m=[p for p in ('trimesh','moderngl','glcontext','scipy','einops','psutil','threadpoolctl','gguf') if u.find_spec(p) is None];print('       UltraTex / WTiVo packages:','all present' if not m else 'MISSING '+' '.join(m))"
+"%PY%" -I -c "import importlib.util as u;m=[p for p in ('trimesh','moderngl','glcontext','scipy','einops','psutil','threadpoolctl','gguf','transformers','huggingface_hub','skimage') if u.find_spec(p) is None];print('       UltraTex / WTiVo / VecShape packages:','all present' if not m else 'MISSING '+' '.join(m))"
+if exist "%CMODELS%\VecShape_int8\dit\model.safetensors" (echo        VecShape model: %CMODELS%\VecShape_int8) else (echo        VecShape model: not there - set the switch in group 0 to false ^(TRELLIS.2^) until it is)
 if not exist "%UT_DIR%\extension.py" echo        WARNING - UltraTex Modular nodes are missing.
 if not exist "%GG_DIR%\nodes.py" echo        WARNING - ComfyUI-GGUF nodes are missing.
 if not exist "%WT_DIR%\comfy_node.py" echo        WARNING - WTiVo nodes are missing.
@@ -490,12 +508,14 @@ echo         environment and models^):
 echo           %NODE_DIR%
 echo           %UT_DIR%
 echo           %WT_DIR%
+echo           %VS_DIR%
 echo         ComfyUI-GGUF is shared with other workflows; delete it only if you do not use it elsewhere:
 echo           %GG_DIR%
 echo      2b. Packages this installer added to ComfyUI's Python are the "+" lines
 echo          above. Remove one with:  "%PY%" -m pip uninstall NAME
 echo          UltraTex models are in %CMODELS%:
 echo          flux2-vae, %QWEN_FILE%, ultratex_flux2*, %KLEIN_FILE%
+echo          The VecShape model is the folder %CMODELS%\VecShape_int8
 echo      3. Optional: delete the workflows this installer added in
 echo           %WF_DST%
 echo         and the two package lists direct3d-v3_pip_*.txt in
@@ -521,6 +541,71 @@ echo        It needs model_index.json, image_encoder\ and shape_transformers_153
 echo        ^(plus shape_transformers_512\ and _1024\ for cascade mode^).
 echo        Copy them there from your earlier install, or run this installer again
 echo        and choose 1 to download what is missing.
+exit /b 0
+
+rem ==========================================================================
+:vecshape_model
+rem Makes models\VecShape_int8 for the VecShape switch in workflows 01 to 05. Downloads the original
+rem model once (17.4 GB, checked by SHA-256), converts it with the nodes' own tools\quantize_vecshape.py
+rem and deletes the original afterwards. The VAE goes into "vea", the folder name the script and the
+rem nodes expect (the Hugging Face repo calls it vae_decoder, and the script fails on that name).
+echo.
+echo        VecShape model ^(INT8, for the VecShape switch in workflows 01 to 05^)...
+set "VS_DST=%CMODELS%\VecShape_int8"
+set "VS_SRC=%CMODELS%\_VecShape_original"
+if exist "%VS_DST%\dit\model.safetensors" if exist "%VS_DST%\vea\model.safetensors" (
+    echo        Kept VecShape_int8
+    exit /b 0
+)
+if defined NOMODELS (
+    echo        Model download skipped. VecShape needs the folder %VS_DST%.
+    echo        Until it is there, set the switch in group 0 of the workflows to false ^(TRELLIS.2^).
+    exit /b 0
+)
+if exist "%VS_DST%" (
+    echo  [ERROR] %VS_DST% exists but is not a complete VecShape model.
+    echo          Rename or delete that folder yourself, then run this again.
+    exit /b 1
+)
+if defined NOPAUSE goto :vs_get
+echo        VecShape downloads 17.4 GB once and turns it into a 4.7 GB model. You need about
+echo        23 GB of free space while it does that. The 17.4 GB are deleted at the end.
+choice /c YN /n /m "        Make the VecShape model now? [Y/N] "
+if errorlevel 2 (
+    echo        Skipped. Until it is there, set the switch in group 0 of the workflows to false ^(TRELLIS.2^).
+    exit /b 0
+)
+:vs_get
+call :get_file "%VS_SRC%" "model_index.json" "%VS_HF%/model_index.json" ""
+if errorlevel 1 exit /b 1
+call :get_file "%VS_SRC%" "config.json" "%VS_HF%/config.json" ""
+if errorlevel 1 exit /b 1
+call :get_file "%VS_SRC%" "LICENSE" "%VS_HF%/LICENSE" ""
+if errorlevel 1 exit /b 1
+call :get_file "%VS_SRC%\dit" "config.json" "%VS_HF%/dit/config.json" ""
+if errorlevel 1 exit /b 1
+call :get_file "%VS_SRC%\vea" "config.json" "%VS_HF%/vae_decoder/config.json" ""
+if errorlevel 1 exit /b 1
+call :get_file "%VS_SRC%\vea" "model.safetensors" "%VS_HF%/vae_decoder/model.safetensors" "%VS_VAE_SHA%"
+if errorlevel 1 exit /b 1
+call :get_file "%VS_SRC%\dit" "model.safetensors" "%VS_HF%/dit/model.safetensors" "%VS_DIT_SHA%"
+if errorlevel 1 exit /b 1
+echo        Converting to INT8 ^(a few minutes^)...
+if exist "%VS_DST%_part" rmdir /s /q "%VS_DST%_part"
+"%PY%" -I "%VS_DIR%\tools\quantize_vecshape.py" "%VS_SRC%" "%VS_DST%_part"
+if errorlevel 1 (
+    echo  [ERROR] The VecShape conversion failed. The download is kept in %VS_SRC%,
+    echo          so running this installer again does not download it a second time.
+    if exist "%VS_DST%_part" rmdir /s /q "%VS_DST%_part"
+    exit /b 1
+)
+move "%VS_DST%_part" "%VS_DST%" >nul
+if not exist "%VS_DST%\dit\model.safetensors" (
+    echo  [ERROR] Could not move the VecShape model into %VS_DST%.
+    exit /b 1
+)
+rmdir /s /q "%VS_SRC%"
+echo        Added VecShape_int8 ^(the 17.4 GB original was deleted^)
 exit /b 0
 
 rem ==========================================================================

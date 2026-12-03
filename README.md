@@ -34,11 +34,11 @@ All of them share one canvas: image > TRELLIS.2 > cleanup switch (WTiVo or remes
 - **TRELLIS.2:** keeps more fine surface detail: fur, hard-surface panel lines, faces.
 - Both follow the outline of the image equally well.
 
-With VecShape selected, the TRELLIS.2 part does not run at all. **Not installed by this installer yet:** install the VecShape nodes yourself and make the INT8 model folder `ComfyUI\models\VecShape_int8` with the pack's `tools/quantize_vecshape.py` from [wushuang98/VecShape](https://huggingface.co/wushuang98/VecShape) (17 GB download, 4.7 GB after conversion). Without them, set the switch in group 0 to `false` (TRELLIS.2).
+With VecShape selected, the TRELLIS.2 part does not run at all. **The installer sets up VecShape too:** it installs MostAadTech's VecShape nodes, downloads the original model from [wushuang98/VecShape](https://huggingface.co/wushuang98/VecShape) once (17.4 GB, checked by SHA-256), converts it to the 4.7 GB INT8 folder `ComfyUI\models\VecShape_int8` with the nodes' own `tools/quantize_vecshape.py` and deletes the 17.4 GB afterwards. You need about 23 GB of free space while it does that. If you make the folder by hand, put the VAE of the original model into a folder named `vea` before you run the script, because the script expects that name and stops on `vae_decoder`. Without the model, set the switch in group 0 to `false` (TRELLIS.2).
 
 The texture stage uses **MostAadTech's UltraTex Modular nodes** with GGUF models (FLUX.2 klein base 9B Q4_0, Qwen3-8B Q6_K): 10 views at 1024 with 25 steps, baked at 2048, albedo only. On bigger cards, raise `view_resolution` to 2048 and `texture_size` to 4096.
 
-Workflows 1 to 5 need Direct3D-V3, UltraTex Modular, ComfyUI-GGUF and WTiVo (all installed by this installer), workflow 01 also the VecShape nodes (see above), plus **one node from [kijai/ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes)**, which this installer does not install because its requirements touch a package many other nodes share (OpenCV). Install it with ComfyUI Manager if ComfyUI reports it missing.
+Workflows 1 to 5 need Direct3D-V3, UltraTex Modular, ComfyUI-GGUF, WTiVo and, for the VecShape switch, the VecShape nodes and model (all installed by this installer), plus **one node from [kijai/ComfyUI-KJNodes](https://github.com/kijai/ComfyUI-KJNodes)**, which this installer does not install because its requirements touch a package many other nodes share (OpenCV). Install it with ComfyUI Manager if ComfyUI reports it missing.
 
 The image-to-3D part uses **ComfyUI's own TRELLIS.2 nodes** and their models.
 
