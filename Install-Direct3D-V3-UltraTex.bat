@@ -52,7 +52,9 @@ rem              (without options, the installer asks the same thing at the star
 rem
 rem  TESTED ON: Windows 11, RTX 5080 16 GB, 48 GB RAM, embedded Python 3.12.10,
 rem  PyTorch 2.8.0+cu128, ComfyUI 0.45.4. See README.md for what exactly was tested.
-rem  NOT TESTED: the model downloads of this version, the VecShape step, other GPUs, a PC without
+rem  The VecShape step was tested on 3 December 2026 on that PC (RTX 5080 16 GB): download,
+rem  INT8 conversion, the original deleted, a second run keeps the model and downloads nothing.
+rem  NOT TESTED: the model downloads of this version, other GPUs, a PC without
 rem  Python 3.12, a first-time Hugging Face login, Windows 10, WTiVo on cards
 rem  older than the RTX 50 series (see the note the installer prints).
 rem ==========================================================================
